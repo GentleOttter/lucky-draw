@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>럭키드로우</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <input id="event-title" class="event-title" type="text" maxlength="60" aria-label="행사 제목">
+    <p id="counts" class="counts" hidden></p>
+    <div class="topbar-actions">
+      <label class="sound-toggle"><input id="sound-toggle" type="checkbox"> 효과음</label>
+      <button id="fullscreen-button" type="button">전체 화면</button>
+      <button id="reset-button" type="button" hidden>처음으로</button>
+    </div>
+  </header>
+
+  <p id="notice" class="notice" role="status" hidden></p>
+
+  <main>
+    <section id="setup-screen" class="setup">
+      <section class="setup-block" aria-labelledby="participants-heading">
+        <h2 id="participants-heading">참가자 <span id="participant-count" class="count"></span></h2>
+
+        <fieldset class="segmented">
+          <legend class="visually-hidden">입력 방식</legend>
+          <label><input type="radio" name="participant-mode" value="names" checked> 이름 입력</label>
+          <label><input type="radio" name="participant-mode" value="range"> 번호 입력</label>
+        </fieldset>
+
+        <div id="names-input" class="input-group">
+          <label for="names-text">한 줄에 한 명씩 입력하거나 쉼표로 구분해 붙여넣으세요</label>
+          <textarea id="names-text" rows="6"></textarea>
+          <button id="add-names-button" type="button">추가</button>
+        </div>
+
+        <form id="range-form" class="input-group" novalidate hidden>
+          <div class="field-row">
+            <label>시작 번호 <input id="range-start" type="number" min="0" step="1" value="1"></label>
+            <label>끝 번호 <input id="range-end" type="number" min="0" step="1"></label>
+          </div>
+          <button type="submit">추가</button>
+        </form>
+
+        <p id="participant-message" class="message" role="alert"></p>
+
+        <ul id="participant-list" class="chip-list"></ul>
+        <button id="clear-participants-button" type="button" class="quiet" hidden>모두 지우기</button>
+      </section>
+
+      <section class="setup-block" aria-labelledby="prizes-heading">
+        <h2 id="prizes-heading">경품 <span id="prize-count" class="count"></span></h2>
+
+        <form id="prize-form" class="input-group" novalidate>
+          <div class="field-row">
+            <label class="grow">경품 이름 <input id="prize-name" type="text" maxlength="40" autocomplete="off"></label>
+            <label class="quantity-field">수량 <input id="prize-quantity" type="number" min="1" step="1" value="1"></label>
+          </div>
+          <button type="submit">추가</button>
+        </form>
+
+        <p id="prize-message" class="message" role="alert"></p>
+
+        <ul id="prize-list" class="prize-list"></ul>
+      </section>
+
+      <section class="setup-block options" aria-labelledby="options-heading">
+        <h2 id="options-heading">진행 방식</h2>
+
+        <fieldset>
+          <legend>돌릴 사람 순서</legend>
+          <label><input type="radio" name="order" value="random"> 대기 명단에서 무작위로 뽑기</label>
+          <label><input type="radio" name="order" value="sequential"> 등록 순서대로</label>
+        </fieldset>
+
+        <fieldset>
+          <legend>꽝이 나온 사람</legend>
+          <label><input type="radio" name="blankMode" value="out"> 기회 소진 (대기 명단에서 제외)</label>
+          <label><input type="radio" name="blankMode" value="requeue"> 다시 대기 (명단 맨 뒤로)</label>
+        </fieldset>
+
+        <div class="start-area">
+          <p id="quantity-warning" class="message warning"></p>
+          <button id="start-button" type="button" class="primary">추첨 시작</button>
+          <p id="start-hint" class="message"></p>
+        </div>
+      </section>
+    </section>
+
+    <section id="draw-screen" class="draw" hidden>
+      <div class="wheel-area">
+        <p id="pointer-label" class="pointer-label" aria-hidden="true" hidden></p>
+        <div id="wheel-stage" class="wheel-stage">
+          <canvas id="wheel-canvas" role="img" aria-label="경품 원판"></canvas>
+        </div>
+      </div>
+
+      <aside class="side-panel">
+        <section class="turn" aria-labelledby="turn-heading">
+          <h2 id="turn-heading" class="turn-label">지금 돌릴 사람</h2>
+          <p id="current-person" class="current-person"></p>
+          <button id="spin-button" type="button" class="primary">돌리기</button>
+          <p class="hint">스페이스바로도 돌릴 수 있습니다.</p>
+        </section>
+
+        <section class="log" aria-labelledby="log-heading">
+          <div class="log-head">
+            <h2 id="log-heading">당첨 기록</h2>
+            <div class="log-actions">
+              <button id="undo-button" type="button" class="quiet">되돌리기</button>
+              <button id="download-button" type="button" class="quiet">기록 내려받기</button>
+            </div>
+          </div>
+          <ul id="log-list" class="log-list"></ul>
+        </section>
+      </aside>
+    </section>
+
+    <section id="finish-screen" class="finish" hidden>
+      <h2>추첨 종료</h2>
+      <p id="finish-summary" class="finish-summary"></p>
+      <div class="finish-actions">
+        <button id="finish-download-button" type="button" class="primary">기록 내려받기</button>
+        <button id="finish-undo-button" type="button">되돌리기</button>
+        <button id="finish-reset-button" type="button">처음으로</button>
+      </div>
+
+      <div class="finish-columns">
+        <section aria-labelledby="finish-log-heading">
+          <h3 id="finish-log-heading">당첨 기록</h3>
+          <table class="log-table">
+            <thead>
+              <tr><th scope="col">순번</th><th scope="col">참가자</th><th scope="col">경품</th><th scope="col">시각</th></tr>
+            </thead>
+            <tbody id="finish-log"></tbody>
+          </table>
+        </section>
+        <section aria-labelledby="leftover-heading">
+          <h3 id="leftover-heading">남은 경품</h3>
+          <ul id="leftover-list" class="leftover-list"></ul>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="result-dialog" class="result-dialog" aria-labelledby="result-person">
+    <p id="result-person" class="result-person"></p>
+    <p id="result-prize" class="result-prize"></p>
+    <button id="result-close-button" type="button" class="primary" autofocus>다음 사람</button>
+  </dialog>
+
+  <dialog id="confirm-dialog" class="confirm-dialog" aria-labelledby="confirm-message">
+    <form method="dialog">
+      <p id="confirm-message"></p>
+      <div class="confirm-actions">
+        <button type="submit" value="cancel">취소</button>
+        <button id="confirm-ok-button" type="submit" value="ok" class="primary"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="live-status" class="visually-hidden" role="status" aria-live="polite"></div>
+
+  <script src="logic.js"></script>
+  <script src="wheel.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
